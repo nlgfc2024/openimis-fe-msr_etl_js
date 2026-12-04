@@ -16,9 +16,20 @@ import {
 import { injectIntl } from "react-intl";
 import { makeStyles } from "@material-ui/styles";
 
-import { IMPORTED_RECORDS_ROUTE, MSR_ETL_MODULE_NAME, MSR_ETL_JOB_TYPE, RIGHT_MSR_ETL_EXPORT } from "../../constants";
+import {
+  DEFAULT_SOURCE_TYPE,
+  IMPORTED_RECORDS_ROUTE,
+  MSR_ETL_MODULE_NAME,
+  MSR_ETL_JOB_TYPE,
+  RIGHT_MSR_ETL_EXPORT,
+} from "../../constants";
 import DynamicFiltersPanel from "../../components/DynamicFiltersPanel";
-import { scheduleMsrUbrLocationsImport, clearScheduleUbrLocationsImport, fetchActiveMsrEtlJob } from "../../actions";
+import {
+  scheduleMsrUbrLocationsImport,
+  clearScheduleUbrLocationsImport,
+  fetchActiveMsrEtlJob,
+  fetchMsrEtlSourceTypes,
+} from "../../actions";
 import { translateMsrEtlError } from "../../util/errors";
 import { msrEtlMetricLabels } from "../../util/jobMetrics";
 import ImportResultAlert from "../../components/ImportResultAlert";
@@ -92,6 +103,16 @@ function LocationImportTab({ intl, rights, alertSlot }) {
   }, [isTrackedJobTerminal]);
 
   const locationSourceTypes = useSelector((state) => state.msrEtl.locationSourceTypes);
+  const sourceTypesFetched = useSelector((state) => state.msrEtl.fetchedMsrEtlSourceTypes);
+  // A failed fetch counts as done, so the tab never waits on it forever
+  const sourceTypesSettled = useSelector(
+    (state) => state.msrEtl.fetchedMsrEtlSourceTypes || !!state.msrEtl.errorMsrEtlSourceTypes,
+  );
+  // The filters panel fetches these too, but it is hidden until we know an upload source exists
+  useEffect(() => {
+    if (!sourceTypesFetched) dispatch(fetchMsrEtlSourceTypes());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Messages name the tracked job's data source ("downloaded from Public Works Program (PWP)"),
   // not the programme, and not whichever one is picked now
   const jobSourceType = useSelector((state) => state.msrEtl.scheduledUbrLocationsImportSourceType);
@@ -99,6 +120,15 @@ function LocationImportTab({ intl, rights, alertSlot }) {
   const selectedSource = locationSourceTypes.find((sourceType) => sourceType.value === edited.sourceType);
   const schema = selectedSource?.filterSchema;
   const canPullData = !!selectedSource && schemaRequiredFieldsSatisfied(schema, edited.filters, edited.location);
+  // A source that imports an uploaded file (e.g. a location list) can run before any location exists
+  const uploadSourceAvailable = locationSourceTypes.some((sourceType) =>
+    (sourceType.filterSchema || []).some((field) => field.type === "file"),
+  );
+  const showFilters = locationsExist || uploadSourceAvailable;
+  // The initial pull imports the default (MSR) source, so only where it is offered; if the list failed to
+  // load, keep it, as before, so a new MSR instance can still start its first import
+  const msrSourceAvailable =
+    !sourceTypesFetched || locationSourceTypes.some((sourceType) => sourceType.value === DEFAULT_SOURCE_TYPE);
 
   const persistFilters = (data) => {
     if (data) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -171,7 +201,7 @@ function LocationImportTab({ intl, rights, alertSlot }) {
           />
         ),
       )}
-      {locationsExist === null ? (
+      {locationsExist === null || (locationsExist === false && !sourceTypesSettled) ? (
         <FormLoader />
       ) : (
         <Form
@@ -180,13 +210,13 @@ function LocationImportTab({ intl, rights, alertSlot }) {
           enableSaveButton={false}
           edited={edited}
           onEditedChanged={setEdited}
-          HeadPanel={DynamicFiltersPanel}
+          HeadPanel={showFilters ? DynamicFiltersPanel : undefined}
           kind="location"
           actions={[]}
           rights={rights}
         />
       )}
-      {locationsExist === false && selectedSource?.supportsInitialPull !== false && (
+      {locationsExist === false && sourceTypesSettled && !uploadSourceAvailable && selectedSource?.supportsInitialPull !== false && (
         <Box m={2}>
           <Typography variant="body2" color="textSecondary">
             {formatMessage("etlServices.noLocations")}
@@ -194,7 +224,7 @@ function LocationImportTab({ intl, rights, alertSlot }) {
         </Box>
       )}
       <Box className={classes.actions}>
-        {(
+        {showFilters && (
           <Button
             variant="contained"
             color="primary"
@@ -204,7 +234,7 @@ function LocationImportTab({ intl, rights, alertSlot }) {
             {formatMessage("filters.pullData")}
           </Button>
         )}
-        {rights.includes(RIGHT_MSR_ETL_EXPORT) && selectedSource?.supportsInitialPull !== false && (
+        {rights.includes(RIGHT_MSR_ETL_EXPORT) && msrSourceAvailable && selectedSource?.supportsInitialPull !== false && (
           <Tooltip title={formatMessage("etlServices.initialPull.tooltip")}>
             <span>
               <Button
@@ -219,7 +249,7 @@ function LocationImportTab({ intl, rights, alertSlot }) {
             </span>
           </Tooltip>
         )}
-        {(
+        {showFilters && (
           <Button variant="outlined" onClick={onClear} disabled={blockedByActiveJob}>
             {formatMessage("filters.clear")}
           </Button>
