@@ -131,18 +131,28 @@ function reducer(state = INITIAL_STATE, action) {
         scheduledUbrIndividualsImportSourceType: action.meta?.sourceType || DEFAULT_SOURCE_TYPE,
       };
 
-    case SUCCESS(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT):
+    case SUCCESS(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT): {
+      const error = formatGraphQLError(action.payload);
       return {
         ...state,
         schedulingUbrIndividualsImport: false,
-        errorScheduleUbrIndividualsImport: formatGraphQLError(action.payload),
+        errorScheduleUbrIndividualsImport: error,
+        scheduledUbrIndividualsImportClientMutationId: error
+          ? null
+          : state.scheduledUbrIndividualsImportClientMutationId,
+        scheduledUbrIndividualsImportSourceType: error
+          ? null
+          : state.scheduledUbrIndividualsImportSourceType,
       };
+    }
 
     case ERROR(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT):
       return {
         ...state,
         schedulingUbrIndividualsImport: false,
         errorScheduleUbrIndividualsImport: formatServerError(action.payload),
+        scheduledUbrIndividualsImportClientMutationId: null,
+        scheduledUbrIndividualsImportSourceType: null,
       };
 
     case CLEAR(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT):

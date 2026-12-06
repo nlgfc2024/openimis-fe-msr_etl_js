@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { translateMsrEtlError } = require("../src/util/errors");
+const { isAuthorizationError, translateMsrEtlError } = require("../src/util/errors");
 
 const formatMessage = (id) => `translated:${id}`;
 
@@ -31,5 +31,20 @@ test("translateMsrEtlError", async (t) => {
   await t.test("leaves errors with no code untouched", () => {
     const error = { message: "GraphQL Error: something failed" };
     assert.deepStrictEqual(translateMsrEtlError(error, formatMessage), error);
+  });
+
+  await t.test("translates authorization status codes", () => {
+    const result = translateMsrEtlError({ code: 403 }, formatMessage);
+    assert.strictEqual(result.message, "translated:errors.authorization");
+    assert.strictEqual(isAuthorizationError({ status: 401 }), true);
+  });
+
+  await t.test("recognizes backend authorization messages", () => {
+    const error = { message: "Background job is not accessible." };
+    assert.strictEqual(isAuthorizationError(error), true);
+    assert.strictEqual(
+      translateMsrEtlError(error, formatMessage).message,
+      "translated:errors.authorization",
+    );
   });
 });

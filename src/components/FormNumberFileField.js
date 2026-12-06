@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, Typography } from "@material-ui/core";
 import { apiHeaders, baseApiUrl, useModulesManager, useTranslations } from "@openimis/fe-core";
+import { useDispatch } from "react-redux";
 
 import { MSR_ETL_MODULE_NAME } from "../constants";
+import { fetchMsrEtlSourceTypes } from "../actions";
 import { createUploadTracker } from "../util/uploadTracker";
 
 const ACCEPTED_FILES = ".xlsx,.xls,.csv";
 
 // A file of form numbers (e.g. UPG's SCTP export), uploaded on selection; the field's value is the upload_id
 const FormNumberFileField = ({ label, value, onChange, readOnly, required, sourceType }) => {
+  const dispatch = useDispatch();
   const modulesManager = useModulesManager();
   const { formatMessage, formatMessageWithValues } = useTranslations(MSR_ETL_MODULE_NAME, modulesManager);
   const input = useRef(null);
@@ -61,6 +64,10 @@ const FormNumberFileField = ({ label, value, onChange, readOnly, required, sourc
       });
       const result = await response.json().catch(() => ({}));
       if (!request.isCurrent()) return;
+      if (response.status === 401 || response.status === 403) {
+        dispatch(fetchMsrEtlSourceTypes());
+        throw new Error(formatMessage("errors.authorization"));
+      }
       if (!response.ok || !result.success) {
         throw new Error(result.error || formatMessage("formNumberFile.uploadFailed"));
       }

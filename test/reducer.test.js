@@ -6,13 +6,18 @@ const Module = require("node:module");
 const loadModule = Module._load;
 Module._load = function load(request, ...rest) {
   if (request === "@openimis/fe-core") {
-    return { formatServerError: (e) => e, formatGraphQLError: () => null, parseData: () => [], pageInfo: () => ({}) };
+    return {
+      formatServerError: (e) => e,
+      formatGraphQLError: (payload) => payload.graphqlError ?? null,
+      parseData: () => [],
+      pageInfo: () => ({}),
+    };
   }
   return loadModule.call(this, request, ...rest);
 };
 
 const { default: reducer, ACTION_TYPE } = require("../src/reducer");
-const { REQUEST, SUCCESS, CLEAR } = require("../src/util/action-type");
+const { REQUEST, SUCCESS, ERROR, CLEAR } = require("../src/util/action-type");
 const { MSR_ETL_JOB_TYPE } = require("../src/constants");
 
 const activeJob = (clientMutationId, params) => ({
@@ -60,5 +65,26 @@ test("tracked job source", async (t) => {
       type: CLEAR(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT),
     });
     assert.strictEqual(state.scheduledUbrIndividualsImportSourceType, null);
+  });
+
+  await t.test("a scheduling denial is not replaced by a nonexistent tracked job", () => {
+    const requested = reducer(undefined, {
+      type: REQUEST(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT),
+      meta: { clientMutationId: "denied", sourceType: "pwp" },
+    });
+    const denied = reducer(requested, {
+      type: SUCCESS(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT),
+      payload: { graphqlError: { code: 403, message: "Unauthorized" } },
+    });
+
+    assert.strictEqual(denied.scheduledUbrIndividualsImportClientMutationId, null);
+    assert.strictEqual(denied.scheduledUbrIndividualsImportSourceType, null);
+    assert.strictEqual(denied.errorScheduleUbrIndividualsImport.code, 403);
+
+    const networkDenied = reducer(requested, {
+      type: ERROR(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT),
+      payload: { code: 403 },
+    });
+    assert.strictEqual(networkDenied.scheduledUbrIndividualsImportClientMutationId, null);
   });
 });

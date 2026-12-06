@@ -31,10 +31,16 @@ import {
   withModulesManager,
 } from '@openimis/fe-core';
 import { injectIntl } from 'react-intl';
-import { fetchMsrEtlSyncUnits, clearMsrEtlSyncUnits, fetchMsrUbrLocationOptions } from '../actions';
+import {
+  fetchMsrEtlSyncUnits,
+  clearMsrEtlSyncUnits,
+  fetchMsrUbrLocationOptions,
+  fetchMsrEtlSourceTypes,
+} from '../actions';
 import { buildUbrLocationNameMap, getUbrLocationName } from '../util/location';
 import { MSR_ETL_MODULE_NAME } from '../constants';
 import { msrEtlMetricLabels } from '../util/jobMetrics';
+import { isAuthorizationError, translateMsrEtlError } from '../util/errors';
 
 const FETCH_LIMIT = 300;
 
@@ -100,7 +106,7 @@ function MsrEtlSyncLogPage({ classes }) {
   const { formatMessage, formatMessageWithValues } = useTranslations(MSR_ETL_MODULE_NAME, modulesManager);
   const [syncStatusFilter, setSyncStatusFilter] = useState('');
 
-  const { job } = useAsyncJob({ clientMutationId });
+  const { job, error: jobError } = useAsyncJob({ clientMutationId });
   const jobUuid = job?.uuid;
 
   const units = useSelector((state) => state.msrEtl.msrEtlSyncUnits);
@@ -131,6 +137,13 @@ function MsrEtlSyncLogPage({ classes }) {
     return () => dispatch(clearMsrEtlSyncUnits());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobUuid, syncStatusFilter]);
+
+  useEffect(() => {
+    if (isAuthorizationError(jobError) || isAuthorizationError(error)) {
+      dispatch(fetchMsrEtlSourceTypes());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobError, error]);
 
   const groups = useMemo(() => groupCounts(units), [units]);
 
@@ -168,11 +181,15 @@ function MsrEtlSyncLogPage({ classes }) {
         </Grid>
 
         <div className={classes.content}>
-          <PublishedComponent
-            pubRef="core.AsyncJobProgress"
-            clientMutationId={clientMutationId}
-            metricLabels={msrEtlMetricLabels(formatMessage)}
-          />
+          {jobError ? (
+            <ProgressOrError error={translateMsrEtlError(jobError, formatMessage)} />
+          ) : (
+            <PublishedComponent
+              pubRef="core.AsyncJobProgress"
+              clientMutationId={clientMutationId}
+              metricLabels={msrEtlMetricLabels(formatMessage)}
+            />
+          )}
 
           <div className={classes.summary}>
             {Object.entries(groups).map(([unitType, counts]) => (
@@ -199,7 +216,10 @@ function MsrEtlSyncLogPage({ classes }) {
                 </TableRow>
               </TableHead>
               <TableBody>
-                <ProgressOrError progress={fetching} error={error} />
+                <ProgressOrError
+                  progress={fetching}
+                  error={translateMsrEtlError(error, formatMessage)}
+                />
                 {!fetching && units.map((unit) => (
                   <TableRow key={unit.id}>
                     <TableCell>{unit.unitType}</TableCell>

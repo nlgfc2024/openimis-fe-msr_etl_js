@@ -5,7 +5,7 @@ import { Autocomplete, formatMessage } from "@openimis/fe-core";
 
 import { MSR_ETL_MODULE_NAME } from "../constants";
 import { fetchMsrEtlSourceTypes } from "../actions";
-import { buildSourceTypeOptions, findSelectedOption } from "../util/options";
+import { buildSourceTypeOptions, findSelectedOption, reconcileSourceType } from "../util/options";
 
 function SourceTypeSelector({ intl, kind, value, onChange, readOnly }) {
   const dispatch = useDispatch();
@@ -22,11 +22,11 @@ function SourceTypeSelector({ intl, kind, value, onChange, readOnly }) {
   const isLocked = sourceTypes.length < 2;
 
   useEffect(() => {
-    if (sourceTypes.length === 1 && value !== sourceTypes[0].value) {
-      onChange(sourceTypes[0].value);
-    }
+    if (!fetched) return;
+    const nextValue = reconcileSourceType(sourceTypes, value);
+    if (nextValue !== value) onChange(nextValue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceTypes]);
+  }, [fetched, sourceTypes, value]);
 
   if (isLocked) return null;
 

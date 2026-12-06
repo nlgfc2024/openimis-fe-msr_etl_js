@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { findSelectedOption, buildSourceTypeOptions } = require("../src/util/options");
+const { findSelectedOption, buildSourceTypeOptions, reconcileSourceType } = require("../src/util/options");
 
 const YES_NO_OPTIONS = [
   { value: true, label: "Yes" },
@@ -80,5 +80,23 @@ test("buildSourceTypeOptions", async (t) => {
 
   await t.test("returns an empty array for an empty list", () => {
     assert.deepStrictEqual(buildSourceTypeOptions([]), []);
+  });
+});
+
+test("reconcileSourceType", async (t) => {
+  const sources = [{ value: "sctp" }, { value: "pwp" }];
+
+  await t.test("keeps an authorized selection", () => {
+    assert.strictEqual(reconcileSourceType(sources, "sctp"), "sctp");
+  });
+
+  await t.test("clears a selection removed by the backend", () => {
+    assert.strictEqual(reconcileSourceType(sources, "legacy"), "");
+    assert.strictEqual(reconcileSourceType([], "sctp"), "");
+  });
+
+  await t.test("retains sole-source auto-selection", () => {
+    assert.strictEqual(reconcileSourceType([{ value: "sctp" }], "pwp"), "sctp");
+    assert.strictEqual(reconcileSourceType([{ value: "sctp" }], undefined), "sctp");
   });
 });
