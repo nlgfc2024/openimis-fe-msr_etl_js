@@ -1,11 +1,16 @@
 import React, { useState } from "react";
 import { Tab, Box, Button, Typography, Table, TableBody, TableCell, TableHead, TableRow } from "@material-ui/core";
 import { makeStyles } from "@material-ui/core/styles";
-import { PublishedComponent, useGraphqlQuery, useModulesManager, useTranslations } from "@openimis/fe-core";
+import {
+  DocumentViewer,
+  PublishedComponent,
+  useGraphqlQuery,
+  useModulesManager,
+  useTranslations,
+} from "@openimis/fe-core";
 
 import { MSR_ETL_MODULE_NAME } from "../constants";
 import { cameFromKobo, formatFileSize } from "../util/kobo";
-import ApplicantDocumentViewer from "./ApplicantDocumentViewer";
 
 const DOCUMENTS_TAB_VALUE = "msrEtlApplicantDocumentsTab";
 
@@ -120,7 +125,7 @@ function ApplicantDocuments({
           </TableBody>
         </Table>
       )}
-      <ApplicantDocumentViewer
+      <DocumentViewer
         documents={openable}
         index={viewing}
         onIndexChange={setViewing}
