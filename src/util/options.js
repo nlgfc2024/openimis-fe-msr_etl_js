@@ -28,9 +28,37 @@ function buildSourceTypeOptions(sourceTypes) {
   }));
 }
 
-export { findSelectedOption, buildSourceTypeOptions };
+/**
+ * Keep a persisted selection within the backend-authorized source list.
+ * A sole source remains auto-selected; an unavailable selection is otherwise
+ * cleared so its filters and upload ID cannot be reused for another source.
+ */
+function reconcileSourceType(sourceTypes, value) {
+  if (!Array.isArray(sourceTypes)) return value;
+  if (sourceTypes.some((sourceType) => sourceType.value === value)) return value;
+  if (sourceTypes.length === 1) return sourceTypes[0].value;
+  return value ? "" : value;
+}
+
+function emptyIndividualSourceMessageKey(benefitPlanAccessControlEnabled) {
+  return benefitPlanAccessControlEnabled
+    ? "filters.noProgrammesAssigned"
+    : "filters.noSourceConfigured";
+}
+
+export {
+  findSelectedOption,
+  buildSourceTypeOptions,
+  reconcileSourceType,
+  emptyIndividualSourceMessageKey,
+};
 
 // CommonJS compatibility for Node.js tests
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { findSelectedOption, buildSourceTypeOptions };
+  module.exports = {
+    findSelectedOption,
+    buildSourceTypeOptions,
+    reconcileSourceType,
+    emptyIndividualSourceMessageKey,
+  };
 }

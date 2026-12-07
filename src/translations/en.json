@@ -13,6 +13,7 @@
   "filters.viewSyncLog": "View sync log",
   "filters.clear": "Clear",
   "filters.sourceType": "Programme",
+  "filters.noProgrammesAssigned": "No programmes available. Please contact your administrator.",
   "formNumberFile.choose": "Choose file",
   "formNumberFile.replace": "Choose another file",
   "formNumberFile.uploaded": "File uploaded",
@@ -25,6 +26,7 @@
   "filters.no": "No",
 
   "errors.gatewayTimeout": "This is taking longer than expected. The import continues in the background - check the progress panel for updates.",
+  "errors.authorization": "Your access to this programme is no longer available. The programme list has been refreshed.",
 
   "landing.pageTitle": "Import Data",
   "landing.title.location": "Import locations from {source}",

@@ -21,9 +21,10 @@ import {
   scheduleMsrUbrIndividualsImport,
   clearScheduleUbrIndividualsImport,
   fetchActiveMsrEtlJob,
+  fetchMsrEtlSourceTypes,
 } from "../../actions";
 import { schemaRequiredFieldsSatisfied } from "../../util/dynamicFilters";
-import { translateMsrEtlError } from "../../util/errors";
+import { isAuthorizationError, translateMsrEtlError } from "../../util/errors";
 import { msrEtlMetricLabels } from "../../util/jobMetrics";
 import ImportResultAlert from "../../components/ImportResultAlert";
 import ImportProgressCard from "../../components/ImportProgressCard";
@@ -78,7 +79,7 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
     : !!errorLocationsExist || (locationsExistData?.locations?.edges?.length ?? 0) > 0;
 
   const isImportTracked = !!clientMutationId;
-  const { isTerminal: isTrackedJobTerminal } = useAsyncJob({
+  const { error: trackedJobError, isTerminal: isTrackedJobTerminal } = useAsyncJob({
     clientMutationId: isImportTracked ? clientMutationId : undefined,
   });
 
@@ -92,6 +93,13 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
   const schema = individualSourceTypes.find((sourceType) => sourceType.value === edited.sourceType)?.filterSchema;
   const mandatoryFieldsEmpty =
     !edited.sourceType || !schemaRequiredFieldsSatisfied(schema, edited.filters, edited.location);
+
+  useEffect(() => {
+    if (isAuthorizationError(rawError) || isAuthorizationError(trackedJobError)) {
+      dispatch(fetchMsrEtlSourceTypes());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawError, trackedJobError]);
 
   const persistFilters = (data) => {
     if (data) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -116,40 +124,44 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
         alertSlot,
         isImportTracked ? (
           <Box>
-            <PublishedComponent
-              pubRef="core.AsyncJobProgress"
-              clientMutationId={clientMutationId}
-              metricLabels={msrEtlMetricLabels(formatMessage)}
-              progressUnit={formatMessage("jobProgress.individuals")}
-              renderRunning={(job, progress) => (
-                <ImportProgressCard
-                  source={sourceLabel}
-                  job={job}
-                  {...progress}
-                  kind="individuals"
-                  syncLogRoute={`/${modulesManager.getRef(`${MSR_ETL_MODULE_NAME}.route.syncLog`)}/${clientMutationId}`}
-                />
-              )}
-              renderResult={(job) => (
-                <ImportResultAlert
-                  source={sourceLabel}
-                  job={job}
-                  kind="individuals"
-                  route={IMPORTED_RECORDS_ROUTE.individuals}
-                  syncLogRoute={`/${modulesManager.getRef(`${MSR_ETL_MODULE_NAME}.route.syncLog`)}/${clientMutationId}`}
-                />
-              )}
-              actions={
-                <Button
-                  size="small"
-                  variant="outlined"
-                  component={Link}
-                  to={`/${modulesManager.getRef(`${MSR_ETL_MODULE_NAME}.route.syncLog`)}/${clientMutationId}`}
-                >
-                  {formatMessage("filters.viewSyncLog")}
-                </Button>
-              }
-            />
+            {trackedJobError ? (
+              <ProgressOrError error={translateMsrEtlError(trackedJobError, formatMessage)} />
+            ) : (
+              <PublishedComponent
+                pubRef="core.AsyncJobProgress"
+                clientMutationId={clientMutationId}
+                metricLabels={msrEtlMetricLabels(formatMessage)}
+                progressUnit={formatMessage("jobProgress.individuals")}
+                renderRunning={(job, progress) => (
+                  <ImportProgressCard
+                    source={sourceLabel}
+                    job={job}
+                    {...progress}
+                    kind="individuals"
+                    syncLogRoute={`/${modulesManager.getRef(`${MSR_ETL_MODULE_NAME}.route.syncLog`)}/${clientMutationId}`}
+                  />
+                )}
+                renderResult={(job) => (
+                  <ImportResultAlert
+                    source={sourceLabel}
+                    job={job}
+                    kind="individuals"
+                    route={IMPORTED_RECORDS_ROUTE.individuals}
+                    syncLogRoute={`/${modulesManager.getRef(`${MSR_ETL_MODULE_NAME}.route.syncLog`)}/${clientMutationId}`}
+                  />
+                )}
+                actions={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    component={Link}
+                    to={`/${modulesManager.getRef(`${MSR_ETL_MODULE_NAME}.route.syncLog`)}/${clientMutationId}`}
+                  >
+                    {formatMessage("filters.viewSyncLog")}
+                  </Button>
+                }
+              />
+            )}
           </Box>
         ) : (
           <ProgressOrError progress={scheduling} error={translateMsrEtlError(rawError, formatMessage)} />

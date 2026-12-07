@@ -7,6 +7,7 @@ import { injectIntl } from "react-intl";
 
 import { MSR_ETL_MODULE_NAME } from "../../constants";
 import { fetchRecentMsrEtlJobs } from "../../actions";
+import { translateMsrEtlError } from "../../util/errors";
 
 const styles = () => ({});
 
@@ -68,7 +69,7 @@ function MsrEtlLogsTab() {
         itemsPageInfo={jobsPageInfo}
         fetchingItems={fetching}
         fetchedItems={fetched}
-        errorItems={error}
+        errorItems={translateMsrEtlError(error, formatMessage)}
         tableTitle={formatMessage("logs.pageTitle")}
         headers={headers}
         itemFormatters={itemFormatters}

@@ -131,18 +131,28 @@ function reducer(state = INITIAL_STATE, action) {
         scheduledUbrIndividualsImportSourceType: action.meta?.sourceType || DEFAULT_SOURCE_TYPE,
       };
 
-    case SUCCESS(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT):
+    case SUCCESS(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT): {
+      const error = formatGraphQLError(action.payload);
       return {
         ...state,
         schedulingUbrIndividualsImport: false,
-        errorScheduleUbrIndividualsImport: formatGraphQLError(action.payload),
+        errorScheduleUbrIndividualsImport: error,
+        scheduledUbrIndividualsImportClientMutationId: error
+          ? null
+          : state.scheduledUbrIndividualsImportClientMutationId,
+        scheduledUbrIndividualsImportSourceType: error
+          ? null
+          : state.scheduledUbrIndividualsImportSourceType,
       };
+    }
 
     case ERROR(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT):
       return {
         ...state,
         schedulingUbrIndividualsImport: false,
         errorScheduleUbrIndividualsImport: formatServerError(action.payload),
+        scheduledUbrIndividualsImportClientMutationId: null,
+        scheduledUbrIndividualsImportSourceType: null,
       };
 
     case CLEAR(ACTION_TYPE.SCHEDULE_UBR_INDIVIDUALS_IMPORT):
@@ -307,10 +317,20 @@ function reducer(state = INITIAL_STATE, action) {
       return {
         ...state,
         fetchingMsrEtlSourceTypes: true,
+        fetchedMsrEtlSourceTypes: false,
         errorMsrEtlSourceTypes: null,
       };
 
     case SUCCESS(ACTION_TYPE.FETCH_MSR_ETL_SOURCE_TYPES): {
+      const error = formatGraphQLError(action.payload);
+      if (error) {
+        return {
+          ...state,
+          fetchingMsrEtlSourceTypes: false,
+          fetchedMsrEtlSourceTypes: false,
+          errorMsrEtlSourceTypes: error,
+        };
+      }
       const result = action.payload.data?.msrEtlSourceTypes;
       return {
         ...state,
@@ -318,7 +338,7 @@ function reducer(state = INITIAL_STATE, action) {
         fetchedMsrEtlSourceTypes: true,
         individualSourceTypes: result?.individualSourceTypes ?? [],
         locationSourceTypes: result?.locationSourceTypes ?? [],
-        errorMsrEtlSourceTypes: formatGraphQLError(action.payload),
+        errorMsrEtlSourceTypes: null,
       };
     }
 
@@ -326,6 +346,7 @@ function reducer(state = INITIAL_STATE, action) {
       return {
         ...state,
         fetchingMsrEtlSourceTypes: false,
+        fetchedMsrEtlSourceTypes: false,
         errorMsrEtlSourceTypes: formatServerError(action.payload),
       };
 
