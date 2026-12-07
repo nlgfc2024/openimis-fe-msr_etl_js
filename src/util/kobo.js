@@ -24,16 +24,9 @@ function formatFileSize(bytes) {
   return `${unit ? size.toFixed(1) : size} ${units[unit]}`;
 }
 
-// How the document viewer shows a file: "pdf", "image", or null (download only)
-function previewKind(mimetype) {
-  if (mimetype === "application/pdf") return "pdf";
-  if (["image/png", "image/jpeg", "image/gif", "image/webp"].includes(mimetype)) return "image";
-  return null;
-}
-
-export { cameFromKobo, formatFileSize, previewKind };
+export { cameFromKobo, formatFileSize };
 
 // CommonJS compatibility for Node.js tests
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { cameFromKobo, formatFileSize, previewKind };
+  module.exports = { cameFromKobo, formatFileSize };
 }

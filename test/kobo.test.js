@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { cameFromKobo, formatFileSize, previewKind } = require("../src/util/kobo");
+const { cameFromKobo, formatFileSize } = require("../src/util/kobo");
 
 test("cameFromKobo", async (t) => {
   await t.test("true for an individual imported from Kobo (jsonExt as the GraphQL string)", () => {
@@ -33,19 +33,5 @@ test("formatFileSize", async (t) => {
   await t.test("a dash when the size isn't known yet", () => {
     assert.strictEqual(formatFileSize(null), "-");
     assert.strictEqual(formatFileSize(undefined), "-");
-  });
-});
-
-test("previewKind", async (t) => {
-  await t.test("PDFs and images are shown in the page", () => {
-    assert.strictEqual(previewKind("application/pdf"), "pdf");
-    assert.strictEqual(previewKind("image/png"), "image");
-    assert.strictEqual(previewKind("image/jpeg"), "image");
-  });
-
-  await t.test("anything else is download only", () => {
-    assert.strictEqual(previewKind("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), null);
-    assert.strictEqual(previewKind("image/svg+xml"), null);
-    assert.strictEqual(previewKind(""), null);
   });
 });
