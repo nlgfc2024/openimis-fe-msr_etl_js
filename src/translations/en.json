@@ -13,7 +13,7 @@
   "filters.viewSyncLog": "View sync log",
   "filters.clear": "Clear",
   "filters.sourceType": "Programme",
-  "filters.noProgrammesAssigned": "No programmes assigned",
+  "filters.noProgrammesAssigned": "No programmes available. Please contact your administrator.",
   "formNumberFile.choose": "Choose file",
   "formNumberFile.replace": "Choose another file",
   "formNumberFile.uploaded": "File uploaded",

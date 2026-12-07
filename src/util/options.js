@@ -40,9 +40,25 @@ function reconcileSourceType(sourceTypes, value) {
   return value ? "" : value;
 }
 
-export { findSelectedOption, buildSourceTypeOptions, reconcileSourceType };
+function emptyIndividualSourceMessageKey(benefitPlanAccessControlEnabled) {
+  return benefitPlanAccessControlEnabled
+    ? "filters.noProgrammesAssigned"
+    : "filters.noSourceConfigured";
+}
+
+export {
+  findSelectedOption,
+  buildSourceTypeOptions,
+  reconcileSourceType,
+  emptyIndividualSourceMessageKey,
+};
 
 // CommonJS compatibility for Node.js tests
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { findSelectedOption, buildSourceTypeOptions, reconcileSourceType };
+  module.exports = {
+    findSelectedOption,
+    buildSourceTypeOptions,
+    reconcileSourceType,
+    emptyIndividualSourceMessageKey,
+  };
 }
