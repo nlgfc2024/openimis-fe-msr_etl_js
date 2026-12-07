@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { injectIntl } from "react-intl";
+import { Typography } from "@material-ui/core";
 import { Autocomplete, formatMessage } from "@openimis/fe-core";
 
 import { MSR_ETL_MODULE_NAME } from "../constants";
@@ -10,6 +11,7 @@ import { buildSourceTypeOptions, findSelectedOption, reconcileSourceType } from 
 function SourceTypeSelector({ intl, kind, value, onChange, readOnly }) {
   const dispatch = useDispatch();
   const fetched = useSelector((state) => state.msrEtl.fetchedMsrEtlSourceTypes);
+  const error = useSelector((state) => state.msrEtl.errorMsrEtlSourceTypes);
   const sourceTypes = useSelector((state) =>
     kind === "location" ? state.msrEtl.locationSourceTypes : state.msrEtl.individualSourceTypes,
   );
@@ -27,6 +29,14 @@ function SourceTypeSelector({ intl, kind, value, onChange, readOnly }) {
     if (nextValue !== value) onChange(nextValue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetched, sourceTypes, value]);
+
+  if (kind === "individual" && fetched && !error && sourceTypes.length === 0) {
+    return (
+      <Typography variant="body2" color="textSecondary">
+        {formatMessage(intl, MSR_ETL_MODULE_NAME, "filters.noProgrammesAssigned")}
+      </Typography>
+    );
+  }
 
   if (isLocked) return null;
 

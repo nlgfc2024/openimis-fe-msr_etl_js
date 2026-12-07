@@ -88,3 +88,53 @@ test("tracked job source", async (t) => {
     assert.strictEqual(networkDenied.scheduledUbrIndividualsImportClientMutationId, null);
   });
 });
+
+test("source list refresh", async (t) => {
+  const loaded = reducer(undefined, {
+    type: SUCCESS(ACTION_TYPE.FETCH_MSR_ETL_SOURCE_TYPES),
+    payload: {
+      data: {
+        msrEtlSourceTypes: {
+          individualSourceTypes: [{ value: "sctp" }],
+          locationSourceTypes: [{ value: "ubr" }],
+        },
+      },
+    },
+  });
+
+  await t.test("successful empty response is recorded as fetched", () => {
+    const state = reducer(loaded, {
+      type: SUCCESS(ACTION_TYPE.FETCH_MSR_ETL_SOURCE_TYPES),
+      payload: { data: { msrEtlSourceTypes: { individualSourceTypes: [], locationSourceTypes: [] } } },
+    });
+
+    assert.strictEqual(state.fetchedMsrEtlSourceTypes, true);
+    assert.deepStrictEqual(state.individualSourceTypes, []);
+    assert.deepStrictEqual(state.locationSourceTypes, []);
+    assert.strictEqual(state.errorMsrEtlSourceTypes, null);
+  });
+
+  await t.test("GraphQL failure preserves previously loaded lists", () => {
+    const state = reducer(loaded, {
+      type: SUCCESS(ACTION_TYPE.FETCH_MSR_ETL_SOURCE_TYPES),
+      payload: { graphqlError: { code: 403, message: "Denied" } },
+    });
+
+    assert.strictEqual(state.fetchedMsrEtlSourceTypes, false);
+    assert.deepStrictEqual(state.individualSourceTypes, loaded.individualSourceTypes);
+    assert.deepStrictEqual(state.locationSourceTypes, loaded.locationSourceTypes);
+    assert.strictEqual(state.errorMsrEtlSourceTypes.code, 403);
+  });
+
+  await t.test("network failure preserves previously loaded lists", () => {
+    const state = reducer(loaded, {
+      type: ERROR(ACTION_TYPE.FETCH_MSR_ETL_SOURCE_TYPES),
+      payload: { code: 503, message: "Unavailable" },
+    });
+
+    assert.strictEqual(state.fetchedMsrEtlSourceTypes, false);
+    assert.deepStrictEqual(state.individualSourceTypes, loaded.individualSourceTypes);
+    assert.deepStrictEqual(state.locationSourceTypes, loaded.locationSourceTypes);
+    assert.strictEqual(state.errorMsrEtlSourceTypes.code, 503);
+  });
+});

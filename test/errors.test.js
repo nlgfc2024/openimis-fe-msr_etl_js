@@ -33,18 +33,56 @@ test("translateMsrEtlError", async (t) => {
     assert.deepStrictEqual(translateMsrEtlError(error, formatMessage), error);
   });
 
-  await t.test("translates authorization status codes", () => {
+  await t.test("translates HTTP 403 authorization status", () => {
     const result = translateMsrEtlError({ code: 403 }, formatMessage);
     assert.strictEqual(result.message, "translated:errors.authorization");
-    assert.strictEqual(isAuthorizationError({ status: 401 }), true);
+    assert.strictEqual(isAuthorizationError({ status: 403 }), true);
   });
 
-  await t.test("recognizes backend authorization messages", () => {
-    const error = { message: "Background job is not accessible." };
-    assert.strictEqual(isAuthorizationError(error), true);
+  await t.test("preserves HTTP 401 handling", () => {
+    const error = { status: 401, message: "Unauthorized" };
+    assert.strictEqual(isAuthorizationError(error), false);
+    assert.deepStrictEqual(translateMsrEtlError(error, formatMessage), error);
+  });
+
+  await t.test("explicit non-authorization status overrides message text", () => {
+    const error = { status: 400, message: "Benefit Plan access is required." };
+    assert.strictEqual(isAuthorizationError(error), false);
+    assert.deepStrictEqual(translateMsrEtlError(error, formatMessage), error);
+  });
+
+  await t.test("gateway status takes priority over authorization message", () => {
+    const error = { status: 503, message: "Benefit Plan access is required." };
+    assert.strictEqual(isAuthorizationError(error), false);
     assert.strictEqual(
       translateMsrEtlError(error, formatMessage).message,
-      "translated:errors.authorization",
+      "translated:errors.gatewayTimeout",
     );
+  });
+
+  await t.test("uses specific backend authorization messages as fallback", () => {
+    for (const message of [
+      "Background job is not accessible.",
+      "Benefit Plan access is required.",
+      "Benefit Plan upload access is required.",
+      "Individual data source 'legacy' is not mapped to an active Benefit Plan.",
+    ]) {
+      const error = { message };
+      assert.strictEqual(isAuthorizationError(error), true);
+      assert.strictEqual(
+        translateMsrEtlError(error, formatMessage).message,
+        "translated:errors.authorization",
+      );
+    }
+    assert.strictEqual(
+      isAuthorizationError({ code: null, message: "Benefit Plan access is required." }),
+      true,
+    );
+  });
+
+  await t.test("does not treat generic unauthorized text as fallback", () => {
+    const error = { message: "Unauthorized" };
+    assert.strictEqual(isAuthorizationError(error), false);
+    assert.deepStrictEqual(translateMsrEtlError(error, formatMessage), error);
   });
 });

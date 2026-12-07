@@ -33,7 +33,6 @@ import FormLoader from "../../components/FormLoader";
 
 const STORAGE_KEY = `${MSR_ETL_MODULE_NAME}_filters_individuals_v2`;
 const LEGACY_STORAGE_KEY = `${MSR_ETL_MODULE_NAME}_filters_individuals`;
-const SOURCE_ACCESS_REVALIDATION_INTERVAL = 5000;
 
 const useStyles = makeStyles((theme) => ({
   actions: {
@@ -87,16 +86,10 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
   const blockedByActiveJob = isImportTracked && !isTrackedJobTerminal;
 
   const individualSourceTypes = useSelector((state) => state.msrEtl.individualSourceTypes);
-  const sourceTypesFetched = useSelector((state) => state.msrEtl.fetchedMsrEtlSourceTypes);
   // Messages name the tracked job's data source ("downloaded from Public Works Program (PWP)"),
   // not the programme, and not whichever one is picked now
   const jobSourceType = useSelector((state) => state.msrEtl.scheduledUbrIndividualsImportSourceType);
   const sourceLabel = individualSourceTypes.find((sourceType) => sourceType.value === jobSourceType)?.sourceName;
-  const trackedSourceUnavailable =
-    isImportTracked &&
-    sourceTypesFetched &&
-    !!jobSourceType &&
-    !individualSourceTypes.some((sourceType) => sourceType.value === jobSourceType);
   const schema = individualSourceTypes.find((sourceType) => sourceType.value === edited.sourceType)?.filterSchema;
   const mandatoryFieldsEmpty =
     !edited.sourceType || !schemaRequiredFieldsSatisfied(schema, edited.filters, edited.location);
@@ -107,21 +100,6 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawError, trackedJobError]);
-
-  useEffect(() => {
-    if (!isImportTracked || isTrackedJobTerminal) return undefined;
-    dispatch(fetchMsrEtlSourceTypes());
-    const interval = setInterval(
-      () => dispatch(fetchMsrEtlSourceTypes()),
-      SOURCE_ACCESS_REVALIDATION_INTERVAL,
-    );
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isImportTracked, isTrackedJobTerminal]);
-
-  const monitoringError = trackedSourceUnavailable
-    ? { code: 403, message: "Unauthorized" }
-    : trackedJobError;
 
   const persistFilters = (data) => {
     if (data) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -146,8 +124,8 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
         alertSlot,
         isImportTracked ? (
           <Box>
-            {monitoringError ? (
-              <ProgressOrError error={translateMsrEtlError(monitoringError, formatMessage)} />
+            {trackedJobError ? (
+              <ProgressOrError error={translateMsrEtlError(trackedJobError, formatMessage)} />
             ) : (
               <PublishedComponent
                 pubRef="core.AsyncJobProgress"

@@ -64,7 +64,7 @@ const FormNumberFileField = ({ label, value, onChange, readOnly, required, sourc
       });
       const result = await response.json().catch(() => ({}));
       if (!request.isCurrent()) return;
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 403) {
         dispatch(fetchMsrEtlSourceTypes());
         throw new Error(formatMessage("errors.authorization"));
       }

@@ -82,7 +82,7 @@ function DynamicFiltersPanel({ intl, edited, onEditedChanged, readOnly, classes,
           <FormLoader />
         </Grid>
       )}
-      {ready && sourceTypes.length === 0 && (
+      {ready && kind === "location" && sourceTypes.length === 0 && (
         <Grid item xs={12} className={classes.item}>
           <Typography variant="body2" color="textSecondary">
             {formatMessage(intl, MSR_ETL_MODULE_NAME, "filters.noSourceConfigured")}
