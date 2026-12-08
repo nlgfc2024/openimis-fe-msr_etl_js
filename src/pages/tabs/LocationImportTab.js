@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { withTheme, withStyles } from "@material-ui/core/styles";
 import { Box, Button, Tooltip, Typography } from "@material-ui/core";
-import CloudDownloadIcon from "@material-ui/icons/CloudDownload";
 import {
   useModulesManager,
   useTranslations,
@@ -45,7 +44,9 @@ const useStyles = makeStyles((theme) => ({
   actions: {
     display: "flex",
     alignItems: "center",
-    gap: theme.spacing(2),
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: theme.spacing(1),
     margin: theme.spacing(2),
   },
 }));
@@ -224,13 +225,8 @@ function LocationImportTab({ intl, rights, alertSlot }) {
       )}
       <Box className={classes.actions}>
         {showFilters && (
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => onPullData(edited)}
-            disabled={schedulingUbrLocationsImport || !canPullData || blockedByActiveJob}
-          >
-            {formatMessage("filters.pullData")}
+          <Button variant="outlined" onClick={onClear} disabled={blockedByActiveJob}>
+            {formatMessage("filters.clear")}
           </Button>
         )}
         {rights.includes(RIGHT_MSR_ETL_EXPORT) && msrSourceAvailable && (
@@ -239,7 +235,6 @@ function LocationImportTab({ intl, rights, alertSlot }) {
               <Button
                 variant="outlined"
                 color="primary"
-                startIcon={<CloudDownloadIcon />}
                 onClick={onInitialPull}
                 disabled={schedulingUbrLocationsImport || blockedByActiveJob}
               >
@@ -249,8 +244,13 @@ function LocationImportTab({ intl, rights, alertSlot }) {
           </Tooltip>
         )}
         {showFilters && (
-          <Button variant="outlined" onClick={onClear} disabled={blockedByActiveJob}>
-            {formatMessage("filters.clear")}
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={() => onPullData(edited)}
+            disabled={schedulingUbrLocationsImport || !canPullData || blockedByActiveJob}
+          >
+            {formatMessage("filters.pullData")}
           </Button>
         )}
       </Box>
