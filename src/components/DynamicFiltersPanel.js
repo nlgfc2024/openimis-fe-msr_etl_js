@@ -6,7 +6,7 @@ import { ProgressOrError, formatMessage } from "@openimis/fe-core";
 import { withTheme, withStyles } from "@material-ui/core/styles";
 import { MSR_ETL_MODULE_NAME } from "../constants";
 import { normalizeLocationSelection } from "../util/location";
-import { gridWidth } from "../util/dynamicFilters";
+import { gridWidth, splitFilterFields } from "../util/dynamicFilters";
 import DynamicFilterField from "./DynamicFilterField";
 import SourceTypeSelector from "./SourceTypeSelector";
 import FormLoader from "./FormLoader";
@@ -59,6 +59,30 @@ function DynamicFiltersPanel({ intl, edited, onEditedChanged, readOnly, classes,
     });
   };
 
+  const { location, choices, others } = splitFilterFields(schema);
+
+  const renderField = (field, width) => {
+    const input = (
+      <DynamicFilterField
+        key={field.name}
+        module={MSR_ETL_MODULE_NAME}
+        field={field}
+        value={field.type === "location" ? edited?.location : edited?.filters?.[field.name]}
+        onChange={onFieldChange(field)}
+        readOnly={readOnly}
+        sourceType={edited?.sourceType}
+        itemClassName={classes.item}
+      />
+    );
+    return field.type === "location" ? (
+      input
+    ) : (
+      <Grid item xs={12} md={width ?? gridWidth(field.cols, 2)} className={classes.item} key={field.name}>
+        {input}
+      </Grid>
+    );
+  };
+
   const sourceTypeSelector = (
     <SourceTypeSelector kind={kind} value={edited?.sourceType} onChange={onSourceTypeChange} readOnly={readOnly} />
   );
@@ -89,29 +113,22 @@ function DynamicFiltersPanel({ intl, edited, onEditedChanged, readOnly, classes,
           </Typography>
         </Grid>
       )}
+      {ready && location.map((field) => renderField(field))}
       {ready &&
-        schema.map((field) => {
-          const input = (
-            <DynamicFilterField
-              key={field.name}
-              module={MSR_ETL_MODULE_NAME}
-              field={field}
-              value={field.type === "location" ? edited?.location : edited?.filters?.[field.name]}
-              onChange={onFieldChange(field)}
-              readOnly={readOnly}
-              sourceType={edited?.sourceType}
-              itemClassName={classes.item}
-            />
-          );
-          // A location field brings its own grid items (one per level), so it flows next to the programme picker
-          return field.type === "location" ? (
-            input
-          ) : (
-            <Grid item xs={12} md={gridWidth(field.cols, 2)} className={classes.item} key={field.name}>
-              {input}
+        (choices.length && others.length ? (
+          <>
+            <Grid item xs={12} md={6}>
+              <Grid container>{choices.map((field) => renderField(field, 12))}</Grid>
             </Grid>
-          );
-        })}
+            <Grid item xs={12} md={6}>
+              <Grid container alignItems="flex-start">
+                {others.map((field) => renderField(field))}
+              </Grid>
+            </Grid>
+          </>
+        ) : (
+          [...choices, ...others].map((field) => renderField(field))
+        ))}
     </Grid>
   );
 }

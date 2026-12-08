@@ -21,6 +21,11 @@ function DynamicFilterField({ intl, module, field, value, onChange, readOnly, so
 
   const autocompleteProps = {
     ...common,
+    placeholder: formatMessage(
+      intl,
+      module,
+      type === "multiselect" ? "filters.multiSelectPlaceholder" : "filters.selectPlaceholder",
+    ),
     onInputChange: () => {},
     getOptionLabel: (option) => option.label,
     getOptionSelected: (option, v) => option.value === v?.value,

@@ -37,7 +37,10 @@ const LEGACY_STORAGE_KEY = `${MSR_ETL_MODULE_NAME}_filters_individuals`;
 const useStyles = makeStyles((theme) => ({
   actions: {
     display: "flex",
-    gap: theme.spacing(2),
+    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: theme.spacing(1),
     margin: theme.spacing(2),
   },
 }));
@@ -86,8 +89,6 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
   const blockedByActiveJob = isImportTracked && !isTrackedJobTerminal;
 
   const individualSourceTypes = useSelector((state) => state.msrEtl.individualSourceTypes);
-  // Messages name the tracked job's data source ("downloaded from Public Works Program (PWP)"),
-  // not the programme, and not whichever one is picked now
   const jobSourceType = useSelector((state) => state.msrEtl.scheduledUbrIndividualsImportSourceType);
   const sourceLabel = individualSourceTypes.find((sourceType) => sourceType.value === jobSourceType)?.sourceName;
   const schema = individualSourceTypes.find((sourceType) => sourceType.value === edited.sourceType)?.filterSchema;
@@ -191,6 +192,11 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
       )}
       <Box className={classes.actions}>
         {locationsExist && (
+          <Button variant="outlined" onClick={onClear} disabled={blockedByActiveJob}>
+            {formatMessage("filters.clear")}
+          </Button>
+        )}
+        {locationsExist && (
           <Button
             variant="contained"
             color="primary"
@@ -198,11 +204,6 @@ function IndividualsImportTab({ intl, rights, alertSlot }) {
             disabled={scheduling || mandatoryFieldsEmpty || blockedByActiveJob}
           >
             {formatMessage("filters.pullData")}
-          </Button>
-        )}
-        {locationsExist && (
-          <Button variant="outlined" onClick={onClear} disabled={blockedByActiveJob}>
-            {formatMessage("filters.clear")}
           </Button>
         )}
       </Box>
