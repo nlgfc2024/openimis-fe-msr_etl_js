@@ -141,6 +141,11 @@ test("splitFilterFields", async (t) => {
     assert.deepStrictEqual(names(others), ["lower", "minAge", "note"]);
   });
 
+  await t.test("puts a source_select field with the dropdowns", () => {
+    const { choices } = splitFilterFields([{ name: "benefit_plan", type: "source_select" }, ...schema]);
+    assert.deepStrictEqual(names(choices), ["benefit_plan", "wealth", "labour", "gender"]);
+  });
+
   await t.test("handles a missing schema", () => {
     assert.deepStrictEqual(splitFilterFields(undefined), { location: [], choices: [], others: [] });
   });

@@ -45,7 +45,7 @@ function gridWidth(cols, fallback) {
   return Math.max(1, Math.floor(12 / perRow));
 }
 
-const CHOICE_TYPES = ["select", "multiselect", "boolean"];
+const CHOICE_TYPES = ["select", "multiselect", "boolean", "source_select"];
 
 function splitFilterFields(schema) {
   const fields = (schema || []).filter((field) => field.type !== "location");
