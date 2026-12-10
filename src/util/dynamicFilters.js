@@ -45,9 +45,26 @@ function gridWidth(cols, fallback) {
   return Math.max(1, Math.floor(12 / perRow));
 }
 
-export { schemaRequiredFieldsSatisfied, findSelectedOption, findSelectedOptions, translateLabel, gridWidth };
+const CHOICE_TYPES = ["select", "multiselect", "boolean"];
 
-// CommonJS compatibility for Node.js tests
+function splitFilterFields(schema) {
+  const fields = (schema || []).filter((field) => field.type !== "location");
+  return {
+    location: (schema || []).filter((field) => field.type === "location"),
+    choices: fields.filter((field) => CHOICE_TYPES.includes(field.type)),
+    others: fields.filter((field) => !CHOICE_TYPES.includes(field.type)),
+  };
+}
+
+export {
+  schemaRequiredFieldsSatisfied,
+  findSelectedOption,
+  findSelectedOptions,
+  translateLabel,
+  gridWidth,
+  splitFilterFields,
+};
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     schemaRequiredFieldsSatisfied,
@@ -55,5 +72,6 @@ if (typeof module !== "undefined" && module.exports) {
     findSelectedOptions,
     translateLabel,
     gridWidth,
+    splitFilterFields,
   };
 }

@@ -24,6 +24,8 @@
   "filters.noSourceConfigured": "No data source is configured for this import. An administrator needs to add one under sources in the msr_etl module configuration.",
   "filters.yes": "Yes",
   "filters.no": "No",
+  "filters.selectPlaceholder": "Select...",
+  "filters.multiSelectPlaceholder": "Select one or more...",
 
   "errors.gatewayTimeout": "This is taking longer than expected. The import continues in the background - check the progress panel for updates.",
   "errors.authorization": "Your access to this programme is no longer available. The programme list has been refreshed.",

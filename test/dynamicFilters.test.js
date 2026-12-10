@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { schemaRequiredFieldsSatisfied, gridWidth } = require("../src/util/dynamicFilters");
+const { schemaRequiredFieldsSatisfied, gridWidth, splitFilterFields } = require("../src/util/dynamicFilters");
 
 const LOCATION_FIELD = { name: "location", label: "Location", type: "location", required: true };
 const GENDER_FIELD = { name: "gender", label: "Gender", type: "select", required: true };
@@ -119,5 +119,29 @@ test("gridWidth", async (t) => {
     assert.strictEqual(gridWidth(5), 2);
     assert.strictEqual(gridWidth(0, 1), 12);
     assert.strictEqual(gridWidth(20), 1);
+  });
+});
+
+test("splitFilterFields", async (t) => {
+  const names = (fields) => fields.map((field) => field.name);
+  const schema = [
+    { name: "location", type: "location" },
+    { name: "wealth", type: "multiselect" },
+    { name: "lower", type: "number" },
+    { name: "labour", type: "boolean" },
+    { name: "gender", type: "select" },
+    { name: "minAge", type: "number" },
+    { name: "note", type: "text" },
+  ];
+
+  await t.test("puts dropdowns and the other fields in separate groups, in schema order", () => {
+    const { location, choices, others } = splitFilterFields(schema);
+    assert.deepStrictEqual(names(location), ["location"]);
+    assert.deepStrictEqual(names(choices), ["wealth", "labour", "gender"]);
+    assert.deepStrictEqual(names(others), ["lower", "minAge", "note"]);
+  });
+
+  await t.test("handles a missing schema", () => {
+    assert.deepStrictEqual(splitFilterFields(undefined), { location: [], choices: [], others: [] });
   });
 });
