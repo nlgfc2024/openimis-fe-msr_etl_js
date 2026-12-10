@@ -4,9 +4,10 @@ import { Autocomplete, NumberInput, TextInput, formatMessage } from "@openimis/f
 
 import LocationLevelsField from "./LocationLevelsField";
 import FormNumberFileField from "./FormNumberFileField";
+import SourceSelectField from "./SourceSelectField";
 import { findSelectedOption, findSelectedOptions, translateLabel } from "../util/dynamicFilters";
 
-const KNOWN_TYPES = ["text", "number", "boolean", "select", "multiselect", "location", "file"];
+const KNOWN_TYPES = ["text", "number", "boolean", "select", "multiselect", "source_select", "location", "file"];
 
 /**
  * Renders one filter input from a filter_schema field definition:
@@ -91,6 +92,17 @@ function DynamicFilterField({ intl, module, field, value, onChange, readOnly, so
           options={options}
           value={findSelectedOptions(options, value)}
           onChange={(selected) => onChange(selected?.length ? selected.map((option) => option.value) : null)}
+        />
+      );
+
+    case "source_select":
+      return (
+        <SourceSelectField
+          common={{ ...common, placeholder: autocompleteProps.placeholder }}
+          field={field}
+          value={value}
+          onChange={onChange}
+          sourceType={sourceType}
         />
       );
 
