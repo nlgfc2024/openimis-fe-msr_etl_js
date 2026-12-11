@@ -6,8 +6,8 @@
   "etlServices.initialPull": "Initial pull",
   "etlServices.initialPull.tooltip": "Register a background job to pull all locations",
   "etlServices.viewSyncLog": "View sync log",
-  "etlServices.noLocations": "No locations have been pulled yet. Run an Initial Pull to import the full location hierarchy before filtering by location.",
-  "etlServices.individualsNeedLocations": "No locations have been pulled yet. Go to the Location tab and run an Initial Pull before pulling individuals.",
+  "etlServices.noLocations": "No locations have been pulled yet. Run an Initial pull to import the full location hierarchy before filtering by location.",
+  "etlServices.individualsNeedLocations": "No locations have been pulled yet. Go to the Location tab and run an Initial pull before pulling individuals.",
 
   "filters.pullData": "Pull data",
   "filters.viewSyncLog": "View sync log",
