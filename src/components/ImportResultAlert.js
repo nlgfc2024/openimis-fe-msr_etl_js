@@ -21,14 +21,14 @@ const ImportResultAlert = ({ job, kind, route, syncLogRoute, source }) => {
 
   const actions = (
     <>
-      {route && values.imported > 0 && (
-        <Button color="inherit" variant="outlined" size="small" component={Link} to={route}>
-          {formatMessage(`importResult.view.${kind}`)}
-        </Button>
-      )}
       {syncLogRoute && (
         <Button color="inherit" variant="outlined" size="small" component={Link} to={syncLogRoute}>
           {formatMessage("filters.viewSyncLog")}
+        </Button>
+      )}
+      {route && values.imported > 0 && (
+        <Button color="inherit" variant="outlined" size="small" component={Link} to={route}>
+          {formatMessage(`importResult.view.${kind}`)}
         </Button>
       )}
     </>
