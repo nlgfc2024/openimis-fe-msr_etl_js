@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { connect, useSelector } from "react-redux";
+import React, { useEffect, useState } from "react";
+import { connect, useDispatch, useSelector } from "react-redux";
 import { withTheme, withStyles } from "@material-ui/core/styles";
 import { Paper, Grid, Tab } from "@material-ui/core";
 import {
@@ -19,6 +19,7 @@ import {
   RIGHT_KOBO_SUBMISSION_REVIEW,
   RIGHT_MSR_ETL_SEARCH,
 } from "../constants";
+import { fetchMsrEtlSourceTypes } from "../actions";
 import LocationImportTab from "./tabs/LocationImportTab";
 import IndividualsImportTab from "./tabs/IndividualsImportTab";
 import MsrEtlLogsTab from "./tabs/MsrEtlLogsTab";
@@ -57,6 +58,18 @@ function MsrEtlLandingPage({ classes, rights }) {
   const onlySourceLabel = (sourceTypes) => (sourceTypes.length === 1 ? sourceTypes[0].sourceName : undefined);
   const locationSource = useSelector((state) => onlySourceLabel(state.msrEtl.locationSourceTypes));
   const individualSource = useSelector((state) => onlySourceLabel(state.msrEtl.individualSourceTypes));
+  // Kobo submissions only exist on an instance with a Kobo source (e.g. UMEP)
+  const hasKoboSource = useSelector((state) =>
+    state.msrEtl.individualSourceTypes.some((sourceType) => sourceType.connector === "kobo"),
+  );
+  const sourceTypesRequested = useSelector(
+    (state) =>
+      state.msrEtl.fetchedMsrEtlSourceTypes || state.msrEtl.fetchingMsrEtlSourceTypes || !!state.msrEtl.errorMsrEtlSourceTypes,
+  );
+  const dispatch = useDispatch();
+  useEffect(() => {
+    if (!sourceTypesRequested) dispatch(fetchMsrEtlSourceTypes());
+  }, [sourceTypesRequested]);
   const titleSource = {
     [MSR_ETL_TAB.LOCATION]: locationSource && ["landing.title.location", locationSource],
     [MSR_ETL_TAB.INDIVIDUALS]: individualSource && ["landing.title.individuals", individualSource],
@@ -72,7 +85,7 @@ function MsrEtlLandingPage({ classes, rights }) {
   // Only reviewers see Kobo submissions: they hold personal data
   // The same right as the backend's kobo_submission_perms, set per instance like it
   const reviewRight = modulesManager.getConf("fe-msr_etl", "koboSubmissionReviewRight", RIGHT_KOBO_SUBMISSION_REVIEW);
-  const canReviewKobo = rights.includes(Number(reviewRight));
+  const canReviewKobo = hasKoboSource && rights.includes(Number(reviewRight));
   const isSelected = (tab) => tab === activeTab;
   const tabStyle = (tab) => (isSelected(tab) ? classes.selectedTab : classes.unselectedTab);
   const handleChange = (_, value) =>
